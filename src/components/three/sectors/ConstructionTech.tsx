@@ -1,72 +1,53 @@
 "use client";
 
-import { useFrame } from "@react-three/fiber";
-import { useMemo, useRef } from "react";
-import { BoxGeometry, EdgesGeometry, Group } from "three";
+import { useMemo } from "react";
+import { Vector3 } from "three";
 import { seededRandom } from "@/lib/random";
-import { useReducedMotion } from "@/lib/useReducedMotion";
-import type { SceneProps } from "./types";
+import { Dots, Segments, Spin, lineDots, v } from "../stipple";
 
-/** A city block of wireframe buildings assembling floor by floor. */
-export default function ConstructionTech({ tint }: SceneProps) {
-  const group = useRef<Group>(null);
-  const buildings = useRef<(Group | null)[]>([]);
-  const reduced = useReducedMotion();
+/** The 12 edges of a box, as pairs of corners. */
+function boxEdges(cx: number, cz: number, w: number, d: number, h: number) {
+  const x0 = cx - w / 2;
+  const x1 = cx + w / 2;
+  const z0 = cz - d / 2;
+  const z1 = cz + d / 2;
+  const c = [v(x0, 0, z0), v(x1, 0, z0), v(x1, 0, z1), v(x0, 0, z1), v(x0, h, z0), v(x1, h, z0), v(x1, h, z1), v(x0, h, z1)];
+  const idx = [0, 1, 1, 2, 2, 3, 3, 0, 4, 5, 5, 6, 6, 7, 7, 4, 0, 4, 1, 5, 2, 6, 3, 7];
+  return idx.map((i) => c[i]);
+}
 
-  const edges = useMemo(() => new EdgesGeometry(new BoxGeometry(1, 1, 1)), []);
-  const plan = useMemo(() => {
-    const out: { x: number; z: number; w: number; d: number; h: number; delay: number }[] = [];
+/** A city block drawn in dots on a dotted site grid, with the tallest building outlined in blue. */
+export default function ConstructionTech() {
+  const { floor, buildings, tallest } = useMemo(() => {
+    const floor: Vector3[] = [];
+    for (let i = -11; i <= 11; i++) for (let j = -11; j <= 11; j++) floor.push(v(i * 0.2, 0, j * 0.2));
+
     const rand = seededRandom(7);
+    const plan: { x: number; z: number; w: number; d: number; h: number }[] = [];
     for (let gx = -2; gx <= 2; gx++) {
       for (let gz = -2; gz <= 2; gz++) {
         if (rand() < 0.18) continue;
         const center = 1 - Math.hypot(gx, gz) / 3.2;
-        out.push({
-          x: gx * 0.62,
-          z: gz * 0.62,
-          w: 0.32 + rand() * 0.18,
-          d: 0.32 + rand() * 0.18,
-          h: 0.3 + center * 1.9 + rand() * 0.6,
-          delay: rand() * 3,
-        });
+        plan.push({ x: gx * 0.62, z: gz * 0.62, w: 0.32 + rand() * 0.18, d: 0.32 + rand() * 0.18, h: 0.3 + center * 1.9 + rand() * 0.6 });
       }
     }
-    return out;
+    const top = plan.reduce((a, b) => (b.h > a.h ? b : a));
+    const buildings: Vector3[] = [];
+    plan.forEach((p) => {
+      if (p === top) return;
+      const e = boxEdges(p.x, p.z, p.w, p.d, p.h);
+      for (let i = 0; i < e.length; i += 2) buildings.push(...lineDots(e[i], e[i + 1], 0.06));
+    });
+    return { floor, buildings, tallest: boxEdges(top.x, top.z, top.w, top.d, top.h) };
   }, []);
 
-  const FLOOR = 0.12;
-
-  useFrame(({ clock }, d) => {
-    if (group.current && !reduced) group.current.rotation.y += d * 0.1;
-    const t = clock.elapsedTime;
-    buildings.current.forEach((b, i) => {
-      if (!b) return;
-      const p = plan[i];
-      const cycle = 8;
-      const local = reduced ? cycle : ((t + p.delay) % (cycle + 2));
-      const progress = Math.min(1, local / cycle);
-      // Snap to whole floors so the building visibly "assembles".
-      const floors = Math.max(1, Math.ceil((progress * p.h) / FLOOR));
-      const h = Math.min(p.h, floors * FLOOR);
-      b.scale.set(p.w, h, p.d);
-      b.position.y = h / 2;
-    });
-  });
-
   return (
-    <group ref={group} rotation={[0.45, 0.6, 0]} position={[0, -1.1, 0]}>
-      <gridHelper args={[4.4, 22, tint, "#1E293B"]} />
-      {plan.map((p, i) => (
-        <group key={i} position={[p.x, 0, p.z]} ref={(g) => { buildings.current[i] = g; }}>
-          <lineSegments geometry={edges}>
-            <lineBasicMaterial color={tint} toneMapped={false} />
-          </lineSegments>
-          <mesh>
-            <boxGeometry args={[1, 1, 1]} />
-            <meshStandardMaterial color="#0B1530" transparent opacity={0.6} metalness={0.5} roughness={0.3} />
-          </mesh>
-        </group>
-      ))}
+    <group position={[0, -0.7, 0]}>
+      <Spin tilt={[0.45, 0.6, 0]} speed={0.06}>
+        <Dots points={floor} size={0.025} opacity={0.3} />
+        <Dots points={buildings} size={0.032} />
+        <Segments pairs={tallest} />
+      </Spin>
     </group>
   );
 }

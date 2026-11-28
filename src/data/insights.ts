@@ -1,126 +1,117 @@
-// Placeholder articles. Each `sector` is a sector slug or "firm".
+import { getPerson } from "./team";
+
+// Articles.
+// - `author` is a team slug from team.ts. A post with an unknown author is
+//   hidden, unless `firm: true` (signed "ABC Capital").
+// - `draft: true` posts show only in `next dev`, with a Draft label. They are
+//   never built into production.
+//
+// DRAFT: the three posts below are starting points for partners to rewrite
+// in their own voice and sign. Do not publish them unsigned.
+
+export type InsightType = "thesis" | "memo" | "news";
+
+export const insightTypes: { id: InsightType; label: string; singular: string }[] = [
+  { id: "thesis", label: "Theses", singular: "Thesis" },
+  { id: "memo", label: "Memos", singular: "Memo" },
+  { id: "news", label: "News", singular: "News" },
+];
 
 export type Insight = {
   slug: string;
   title: string;
-  sector: string;
+  type: InsightType;
+  /** Wide cover image in /public/insights (optional). */
+  cover?: string;
+  sector: string; // sector slug, or "firm"
   date: string; // ISO
-  author: string;
-  readMinutes: number;
+  author?: string;
+  firm?: boolean;
+  draft?: boolean;
   excerpt: string;
   body: string[];
 };
 
-export const insights: Insight[] = [
+const all: Insight[] = [
   {
-    slug: "why-we-lead-at-seed",
-    title: "Why we lead at seed, and what we look for in the first meeting",
+    slug: "why-we-lead-seed-rounds",
+    title: "Why we lead seed rounds",
+    type: "memo",
     sector: "firm",
     date: "2026-11-12",
-    author: "ABC Capital Partners",
-    readMinutes: 6,
-    excerpt: "Conviction is a muscle. Here's how we build it fast enough to write the first cheque.",
+    firm: true,
+    draft: true,
+    excerpt: "Leading costs us more time per company. Here is why we think it's worth it, and when we follow instead.",
     body: [
-      "Most of the companies that defined the last decade looked unreasonable at seed. The market seemed too small, the founders too early, the product too rough. Leading at that stage means forming conviction before there's consensus.",
-      "In a first meeting we're trying to understand three things. Why this founder sees the problem differently. Why the timing is right now and not five years ago. And whether the first customers pull the product out of the team's hands.",
-      "We'd rather be early and engaged than late and passive. When we lead, we take a board seat, put our platform team to work, and stay with the company through the hard middle chapters.",
+      "Following other investors into a round is the safer move at seed. Someone else has done the diligence and set the price, and you can write a smaller check. Plenty of good funds work this way, and we've done it ourselves when a founder already had a lead they trusted.",
+      "Most of the time, though, we want to lead. The reason is practical. The lead investor is the one the founder calls when payroll is two weeks away and the next round hasn't closed. We want to be that call, because we're more useful when we know the numbers as well as the founder does.",
+      "So in a first meeting we spend less time on the pitch and more on how the founder found the problem. The best answers we hear are usually specific and a little embarrassing: a job they hated, a process they watched fail, a customer who kept asking for something nobody sold.",
+      "We also ask who has already said no and why. A founder who can describe a rejection accurately is usually one who listens to customers, and that matters more to us at seed than any market size slide.",
     ],
   },
   {
-    slug: "going-global-in-year-one",
-    title: "Going global in year one: a playbook for borderless startups",
-    sector: "global-expansion",
-    date: "2026-10-28",
-    author: "Global Platform Team",
-    readMinutes: 8,
-    excerpt: "Picking your second market is a product decision, not a sales one.",
-    body: [
-      "The cost of entering a new market has collapsed. Payments, payroll, compliance and cloud infrastructure now come as APIs. Yet most startups still treat expansion as something to do after Series B.",
-      "The companies we see winning pick a second market early, for a product reason: a regulatory tailwind, an underserved customer segment, or a talent pool that changes their cost curve.",
-      "Our offices in New York, London, Singapore and Dubai exist to make that first step a warm introduction rather than a cold start.",
-    ],
-  },
-  {
-    slug: "the-clinical-ai-stack",
-    title: "The clinical AI stack is forming. Here's where value accrues",
+    slug: "start-with-prior-authorization",
+    title: "Start with prior authorization",
+    type: "thesis",
     sector: "health-tech",
     date: "2026-10-09",
-    author: "Health Tech Team",
-    readMinutes: 7,
-    excerpt: "Models are commoditizing. Workflow, trust and distribution are not.",
+    firm: true,
+    draft: true,
+    excerpt: "Clinical AI gets the attention. The quicker path into a hospital budget is the form that delays treatment.",
     body: [
-      "Every week brings a new model that tops a medical benchmark. Benchmarks don't get products adopted in hospitals, though. Workflow fit, clinician trust and integration into systems of record do.",
-      "We think durable value accrues to companies that own a high-frequency clinical workflow, earn data rights through it, and turn that data into compounding product advantages.",
-      "The bar for evidence is rising, and that's good. Founders who invest early in validation and safety will find it becomes a moat.",
+      "A specialty practice can have several staff members whose whole job is getting insurers to approve procedures. They fill in payer portals by hand, fax supporting notes and call back to check status. When a request is denied, the patient waits and the practice often eats the cost.",
+      "That makes prior authorization one of the few problems in healthcare where the buyer can measure the result in weeks: fewer staff hours per request, fewer denials, shorter time to treatment. A product that moves one of those numbers gets renewed.",
+      "The usual objection is that it's a small, unglamorous market and the real value sits in clinical decision support. We think that has the order backwards. The company that handles a practice's authorizations ends up with structured data about every procedure the practice orders, which is a strong starting point for the clinical products that come next.",
+      "The CMS rule requiring payer APIs by 2027 makes this easier than it was. It won't make it easy. Payers will implement the rule unevenly, and the companies that win will be the ones that keep working when a payer's API doesn't.",
     ],
   },
   {
-    slug: "traceability-as-a-product",
-    title: "Traceability as a product, not a compliance cost",
-    sector: "food-safety-engineering",
-    date: "2026-09-18",
-    author: "Food Systems Team",
-    readMinutes: 5,
-    excerpt: "The data food companies collect for regulators is the same data that cuts their waste.",
-    body: [
-      "Food companies often treat traceability as a box to tick. The best operators treat it as a source of operational insight: where waste happens, which suppliers deliver consistently, and how long products really last.",
-      "When lot-level data flows freely across a supply chain, recalls shrink from weeks to hours and shelf life becomes something you can optimize.",
-      "We're excited by founders who turn compliance spend into products buyers actually want to use.",
-    ],
-  },
-  {
-    slug: "designing-for-aging-at-home",
-    title: "Designing for aging at home",
-    sector: "life-care",
-    date: "2026-08-30",
-    author: "Life Care Team",
-    readMinutes: 6,
-    excerpt: "The fastest-growing customer segment is also the most underserved by product design.",
-    body: [
-      "Older adults want independence, and their families want peace of mind. Too many products serve the second need at the cost of the first.",
-      "The products we back are designed with older adults rather than for them. They're respectful, simple and quietly helpful.",
-      "Care is a team sport. The winning platforms connect family members, professional caregivers and clinicians around a shared picture of someone's wellbeing.",
-    ],
-  },
-  {
-    slug: "securing-ai-agents",
-    title: "Identity for AI agents is the next security frontier",
+    slug: "who-approved-that-agent",
+    title: "Who approved that agent?",
+    type: "thesis",
     sector: "cyber-security",
     date: "2026-08-12",
-    author: "Security Team",
-    readMinutes: 7,
-    excerpt: "When software acts on our behalf, who checks what it's allowed to do?",
+    firm: true,
+    draft: true,
+    excerpt: "AI agents are getting production credentials. Most companies can't say what those credentials allow.",
     body: [
-      "Enterprises are deploying AI agents that read email, file tickets and change production systems. Each one is a new identity with permissions, and most security stacks were never designed to govern them.",
-      "We believe identity, permissions and audit for non-human actors will become a category of its own, with the same importance that single sign-on had for the cloud era.",
-      "The founders who win will make security invisible to developers and legible to the board.",
-    ],
-  },
-  {
-    slug: "software-eats-the-jobsite",
-    title: "Software finally reaches the jobsite",
-    sector: "construction-real-estate-tech",
-    date: "2026-07-24",
-    author: "Built World Team",
-    readMinutes: 6,
-    excerpt: "Construction is one of the least digitized major industries, and that's changing.",
-    body: [
-      "Construction and real estate make up a large share of global GDP, yet productivity on the jobsite has barely moved in decades. That gap is the opportunity.",
-      "Cheap sensors, computer vision and better mobile tools are bringing real-time data to sites that used to run on paper and phone calls.",
-      "We back founders who have lived the problem, worked on a site or managed a portfolio, and who build tools crews actually want to use.",
+      "Ask a security team how many human users they have and you'll get an answer in seconds. Ask how many service accounts, API keys and agent credentials exist and you'll get a guess, often off by an order of magnitude.",
+      "This was already a problem before AI agents. Agents make it worse because they're given broad permissions to be useful, they act at machine speed, and their actions are logged under a shared service identity. When something goes wrong, the audit trail says the integration did it.",
+      "Some people argue this gets solved by the identity providers companies already use, and they may be partly right. Large incumbents will add agent features. Our bet is that the hard part is the authorization model: deciding, per action, what an agent may do on whose behalf. That is new work, and it suits a company built for it.",
+      "What we look for is a product an engineer can install in an afternoon and that a security lead can show to an auditor the following week.",
     ],
   },
 ];
+
+const isDev = process.env.NODE_ENV !== "production";
+
+function isVisible(i: Insight) {
+  if (i.draft && !isDev) return false;
+  return i.firm || (i.author ? Boolean(getPerson(i.author)) : false);
+}
+
+/** Posts that may be shown, newest first. */
+export const insights: Insight[] = all.filter(isVisible).sort((a, b) => b.date.localeCompare(a.date));
 
 export function getInsight(slug: string) {
   return insights.find((i) => i.slug === slug);
 }
 
+export function bylineFor(i: Insight) {
+  const person = i.author ? getPerson(i.author) : undefined;
+  return person ?? null;
+}
+
 export function formatDate(iso: string) {
   return new Date(iso + "T00:00:00Z").toLocaleDateString("en-US", {
     year: "numeric",
-    month: "short",
+    month: "long",
     day: "numeric",
     timeZone: "UTC",
   });
+}
+
+export function readMinutes(i: Insight) {
+  const words = i.body.join(" ").split(/\s+/).length;
+  return Math.max(1, Math.round(words / 230));
 }

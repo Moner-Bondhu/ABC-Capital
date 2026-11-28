@@ -1,6 +1,6 @@
-# ABC Capital — website
+# ABC Capital website
 
-Marketing site for ABC Capital, a venture capital firm. It's built with Next.js 16 (App Router), Tailwind CSS v4 and React Three Fiber.
+The ABC Capital website, built with Next.js 16 (App Router) and Tailwind CSS v4. The home page has one React Three Fiber globe.
 
 ## Run
 
@@ -10,28 +10,47 @@ npm run dev      # http://localhost:3000
 npm run build && npm start
 ```
 
-## Pages
+## How content works
 
-- `/` is the home page: a 3D globe hero, thesis and stats, sector grid, company marquee, insights and a call to action.
-- `/sectors` lists all sectors. `/sectors/[slug]` has one page per sector, each with its own 3D scene.
-- `/insights` is a filterable list of articles. `/insights/[slug]` is a single article.
-- `/contact` has contact details and the "Pitch us" form. Validation runs in the browser, and submission is simulated (see the TODO in `ContactForm.tsx`).
+All content lives in `src/data/`, and pages read it through `src/lib/content.ts`. **In production, sections with no real data are hidden.** The site never shows an invented number, company or person.
 
-## Editing content
+| File | What it holds | While empty / draft |
+| --- | --- | --- |
+| `site.ts` | Firm name, emails, offices, socials, `replyTime`, and `fund` facts | Each null fact and link is hidden, and no reply time is promised |
+| `portfolio.ts` | Companies: `image` (square photo), `logo`, `logoMono` (logo strip), `featured`, sector, stage, status | `/portfolio`, the logo strip and the home grid are hidden |
+| `team.ts` | People: photo (`/public/team`), role, sectors, bio, links | `/team` and the team sections are hidden |
+| `insights.ts` | Articles: `type` (thesis / memo / news), optional `cover` (`/public/insights`), author | `draft: true` posts appear only in dev |
+| `platform.ts` | "After the check" items | `draft: true` items appear only in dev. `/platform` returns 404 while none are published |
+| `about.ts` | The firm story | While `draft: true`, the story appears only in dev and production falls back to the firm description |
+| `sectors.ts` | 7 sectors (**draft copy; confirm with partners**) | n/a |
+| `samples.ts` | **Dev-only** "Sample …" companies and people with generated images | Used only in `npm run dev`, and only while the real list is empty |
 
-All copy is placeholder text and lives in `src/data/`:
+Put images in `/public/portfolio`, `/public/team` and `/public/insights`, and reference them as `/portfolio/acme.jpg` and so on.
 
-| File | What it holds |
-| --- | --- |
-| `site.ts` | Firm name, offices, stats, principles, marquee company names |
-| `sectors.ts` | The 7 sectors. **TODO:** replace the template copy (`short`, `summary`, `whyNow`, `focus`, `companies`) |
-| `insights.ts` | Articles |
-| `hubs.ts` | Cities and arcs on the home-page globe |
+## Pitch form
 
-`globe-dots.json` is generated from Natural Earth land data by `node scripts/gen-globe-dots.mjs`.
+`/contact` shows the form only when `PITCH_WEBHOOK_URL` is set at build time. Submissions go to `POST /api/pitch`, which validates them and forwards them as JSON to that URL. A Zapier/Make hook, a Slack workflow or a CRM inbound endpoint will all work. Without the variable, the page shows instructions for emailing `pitchEmail` instead.
 
-## 3D
+## Newsletter
 
-- `src/components/three/Globe.tsx` draws the hero globe: instanced land dots, animated arcs, hub pulses, an atmosphere glow and bloom.
-- `src/components/three/sectors/*` holds one scene per sector.
-- Canvases are client-only and code-split (`three/lazy.tsx`). They mount when scrolled into view, pause when off-screen, respect `prefers-reduced-motion`, and fall back to a gradient when WebGL isn't available.
+The signup in the footer and on `/insights` renders only when `NEWSLETTER_WEBHOOK_URL` is set at build time. `POST /api/subscribe` forwards `{ email }` to it.
+
+## Writing checklist
+
+The old site read as AI-generated. Before adding copy, check it against this list:
+
+- One headline style. Don't mix an italic serif word into headlines, and don't put a label above every section.
+- Don't use slogans like "builders of what's next", "essential", "let's build together" or "One conviction".
+- Avoid "X. One Y." and "X, not Y." constructions. Don't make lists of three just for rhythm, and don't end paragraphs on an aphorism.
+- Every claim should be specific: a number, a name, an example, or an opinion someone could disagree with.
+- Never publish placeholder stats, company names or people. Leave the field empty instead and the section hides itself.
+- Use US English ("check", not "cheque").
+- Articles are signed by a named partner.
+
+## Design
+
+- The structure is loosely modeled on bvp.com: hero, logo strip, how we invest, featured portfolio tiles, sector chips, insight cards, platform, a navy about band, and a navy footer. Filters live in the URL (`/portfolio?sector=…&stage=…`, `/insights?type=…&sector=…`, `/team?sector=…`).
+- **Colors:** white `#FFFFFF` and `#F5F7F9`, navy `#11172D` and `#161F3C`, steel `#5E779D`, and one accent, signal blue `#2F4BFF`. Tokens are in `src/app/globals.css`.
+- **Type:** Poppins everywhere (weight 300 for headlines via `font-display`, 400–600 for text and UI), with IBM Plex Mono for the small `.meta` labels.
+- **Motion:** only the image hover zoom and the globe's slow rotation, which stops for `prefers-reduced-motion`. A static SVG globe (`GlobeStatic.tsx`) renders on the server and is what visitors without WebGL see.
+- `src/proxy.ts` returns a real 404 for unknown `/sectors/*` and `/insights/*` slugs.

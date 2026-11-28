@@ -1,60 +1,43 @@
 "use client";
 
-import { MeshDistortMaterial } from "@react-three/drei";
-import { useFrame } from "@react-three/fiber";
-import { useMemo, useRef } from "react";
-import { BufferGeometry, Group, Mesh, Vector3 } from "three";
-import { seededRandom } from "@/lib/random";
-import { useReducedMotion } from "@/lib/useReducedMotion";
-import type { SceneProps } from "./types";
+import { useMemo } from "react";
+import { Vector3 } from "three";
+import { Dots, Occluder, Segments, Spin, fibSphere, polyline, ringDots, v } from "../stipple";
 
-/** A soft, breathing form with orbiting particles. */
-export default function LifeCare({ tint }: SceneProps) {
-  const blob = useRef<Mesh>(null);
-  const orbit = useRef<Group>(null);
-  const reduced = useReducedMotion();
+/** One heartbeat shape over phase p in [0, 1): flat, small bump, spike, dip, flat. */
+function beat(p: number) {
+  if (p < 0.4) return 0;
+  if (p < 0.44) return ((p - 0.4) / 0.04) * 0.06;
+  if (p < 0.47) return 0.06 - ((p - 0.44) / 0.03) * 0.22;
+  if (p < 0.5) return -0.16 + ((p - 0.47) / 0.03) * 0.5;
+  if (p < 0.53) return 0.34 - ((p - 0.5) / 0.03) * 0.44;
+  if (p < 0.58) return -0.1 + ((p - 0.53) / 0.05) * 0.1;
+  return 0;
+}
 
-  const particles = useMemo(() => {
-    const rand = seededRandom(11);
+/** A dotted sphere with a ring of dots, and a blue heartbeat line around its middle. */
+export default function LifeCare() {
+  const { sphere, orbit, pulse } = useMemo(() => {
     const pts: Vector3[] = [];
-    for (let i = 0; i < 260; i++) {
-      const a = rand() * Math.PI * 2;
-      const r = 1.6 + rand() * 0.7;
-      pts.push(new Vector3(Math.cos(a) * r, (rand() - 0.5) * 0.5, Math.sin(a) * r));
+    const n = 420;
+    for (let i = 0; i < n; i++) {
+      const th = (i / n) * Math.PI * 2;
+      const r = 1.32;
+      pts.push(v(Math.cos(th) * r, beat(((th / (Math.PI * 2)) * 3) % 1), Math.sin(th) * r));
     }
-    return new BufferGeometry().setFromPoints(pts);
+    return {
+      sphere: fibSphere(700, 1.1),
+      orbit: ringDots(1.85, 0.07),
+      pulse: polyline(pts, true),
+    };
   }, []);
 
-  useFrame(({ clock }, d) => {
-    const t = clock.elapsedTime;
-    if (blob.current && !reduced) {
-      // Heartbeat-like pulse: two quick beats, then rest.
-      const beat = Math.pow(Math.max(0, Math.sin(t * 2.4)), 12) * 0.06;
-      blob.current.scale.setScalar(1 + beat);
-      blob.current.rotation.y += d * 0.15;
-    }
-    if (orbit.current && !reduced) orbit.current.rotation.y -= d * 0.12;
-  });
-
   return (
-    <>
-      <mesh ref={blob}>
-        <icosahedronGeometry args={[1.05, 24]} />
-        <MeshDistortMaterial
-          color={tint}
-          emissive={tint}
-          emissiveIntensity={0.25}
-          roughness={0.15}
-          metalness={0.1}
-          distort={reduced ? 0.15 : 0.35}
-          speed={reduced ? 0 : 1.6}
-        />
-      </mesh>
-      <group ref={orbit} rotation={[0.35, 0, 0.15]}>
-        <points geometry={particles}>
-          <pointsMaterial color="#E0E7FF" size={0.03} transparent opacity={0.8} toneMapped={false} />
-        </points>
-      </group>
-    </>
+    <Spin tilt={[0.3, 0, 0.12]} speed={0.08}>
+      <Occluder radius={1.08} />
+      <Dots points={sphere} size={0.032} />
+      <Dots points={orbit} size={0.03} opacity={0.4} />
+      <Segments pairs={pulse} />
+    </Spin>
   );
 }

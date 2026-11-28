@@ -1,34 +1,26 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
-import { Reveal } from "./Reveal";
 
-export function Eyebrow({ children, dark }: { children: ReactNode; dark?: boolean }) {
-  return (
-    <p className={cn("flex items-center gap-3 text-xs font-medium uppercase tracking-[0.22em]", dark ? "text-accent-glow" : "text-accent")}>
-      <span className={cn("h-px w-8", dark ? "bg-accent-glow" : "bg-accent")} />
-      {children}
-    </p>
-  );
-}
-
-export function SectionHeading({
-  eyebrow,
+/** Section title with an optional intro beside it. The closing "Explore →" link sits at the end of the section. */
+export function SectionHead({
   title,
   intro,
+  id,
   dark,
   className,
 }: {
-  eyebrow: string;
   title: ReactNode;
   intro?: ReactNode;
+  id?: string;
   dark?: boolean;
   className?: string;
 }) {
   return (
-    <Reveal className={cn("max-w-3xl", className)}>
-      <Eyebrow dark={dark}>{eyebrow}</Eyebrow>
-      <h2 className={cn("mt-6 text-title font-semibold", dark ? "text-white" : "text-slate-ink")}>{title}</h2>
-      {intro && <p className={cn("mt-6 max-w-2xl text-lg leading-relaxed", dark ? "text-mist" : "text-slate-ink/70")}>{intro}</p>}
-    </Reveal>
+    <div className={cn("grid gap-6 md:grid-cols-2 md:items-end", className)}>
+      <h2 id={id} className="font-display text-title font-light">
+        {title}
+      </h2>
+      {intro && <p className={cn("max-w-xl text-lg", dark ? "text-white/75" : "text-muted")}>{intro}</p>}
+    </div>
   );
 }

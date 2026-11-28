@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CTA } from "@/components/home/CTA";
 import { InsightCard } from "@/components/insights/InsightCard";
-import { LazySectorScene } from "@/components/three/lazy";
-import { Arrow, Button } from "@/components/ui/Button";
-import { Reveal } from "@/components/ui/Reveal";
-import { Eyebrow, SectionHeading } from "@/components/ui/SectionHeading";
-import { insights } from "@/data/insights";
+import { PortfolioGrid } from "@/components/portfolio/PortfolioGrid";
+import { TeamGrid } from "@/components/team/TeamGrid";
+import { Button, MoreLink } from "@/components/ui/Button";
+import { ScenePanel } from "@/components/three/ScenePanel";
+import { SectionHead } from "@/components/ui/SectionHeading";
 import { getSector, sectors } from "@/data/sectors";
+import { getInsights, getPortfolio, getTeam } from "@/lib/content";
 
 export function generateStaticParams() {
   return sectors.map((s) => ({ slug: s.slug }));
@@ -27,115 +27,110 @@ export default async function SectorPage({ params }: PageProps<"/sectors/[slug]"
   if (!sector) notFound();
 
   const index = sectors.indexOf(sector);
-  const prev = sectors[(index - 1 + sectors.length) % sectors.length];
   const next = sectors[(index + 1) % sectors.length];
-  const related = insights.filter((i) => i.sector === sector.slug);
+  const people = getTeam().filter((p) => p.sectors.includes(sector.slug));
+  const companies = getPortfolio().filter((c) => c.sector === sector.slug);
+  const related = getInsights().filter((i) => i.sector === sector.slug);
 
   return (
-    <>
-      <section className="relative isolate overflow-hidden bg-ink text-white">
-        <div aria-hidden className="bg-grid pointer-events-none absolute inset-0 -z-10" />
-        <div className="mx-auto grid min-h-[100svh] max-w-7xl items-center gap-8 px-6 pt-32 pb-16 lg:grid-cols-2 lg:px-10 lg:pt-24">
-          <Reveal>
-            <Link href="/sectors" className="inline-flex items-center gap-2 text-sm text-white/60 transition hover:text-white">
-              <Arrow className="rotate-180" /> All sectors
-            </Link>
-            <div className="mt-10">
-              <Eyebrow dark>Sector {String(index + 1).padStart(2, "0")} / {String(sectors.length).padStart(2, "0")}</Eyebrow>
-            </div>
-            <h1 className="mt-6 text-[clamp(2.75rem,6.5vw,6rem)] leading-[0.95] font-semibold tracking-[-0.045em]">{sector.name}</h1>
-            <p className="mt-8 max-w-xl text-lg leading-relaxed text-mist">{sector.summary}</p>
-            <div className="mt-10 flex flex-wrap gap-4">
-              <Button href="/contact#pitch">Pitch us in {sector.name}</Button>
-            </div>
-          </Reveal>
-          <div className="relative h-[24rem] sm:h-[32rem] lg:h-[40rem]">
-            <LazySectorScene scene={sector.scene} tint={sector.tint} />
+    <article>
+      <header className="mx-auto grid max-w-7xl items-center gap-10 px-6 pt-14 pb-16 md:pt-20 lg:grid-cols-[1.15fr_1fr] lg:gap-16 lg:px-10">
+        <div className="min-w-0">
+          <p className="meta">
+            <Link href="/sectors" className="hover:text-navy">
+              Sectors
+            </Link>{" "}
+            / {String(index + 1).padStart(2, "0")} of {String(sectors.length).padStart(2, "0")}
+          </p>
+          <h1 className="mt-6 font-display text-display font-light">{sector.name}</h1>
+          <p className="mt-6 max-w-2xl text-xl text-muted">{sector.summary}</p>
+          <ul className="mt-8 flex flex-wrap gap-2">
+            {sector.focus.map((f) => (
+              <li key={f} className="rounded-full border border-line px-4 py-1.5 text-sm">
+                {f}
+              </li>
+            ))}
+          </ul>
+          <div className="mt-10 flex flex-wrap gap-3">
+            <Button href="/contact">Pitch us</Button>
+            <Button href="#why-now" variant="secondary">
+              Why now
+            </Button>
           </div>
         </div>
-      </section>
+        <ScenePanel scene={sector.slug} className="mx-auto max-w-xl lg:max-w-none" />
+      </header>
 
-      <section className="bg-paper py-24 md:py-32">
-        <div className="mx-auto max-w-7xl px-6 lg:px-10">
-          <SectionHeading
-            eyebrow="Why now"
-            title={<>The case for <span className="font-serif font-normal italic text-accent">{sector.name.toLowerCase()}</span></>}
-          />
-          <div className="mt-16 grid gap-px overflow-hidden rounded-2xl border border-slate-ink/10 bg-slate-ink/10 md:grid-cols-3">
-            {sector.whyNow.map((w, i) => (
-              <Reveal key={w.title} delay={i * 0.1} className="bg-paper p-8 md:p-10">
-                <span className="font-serif text-2xl italic text-accent">0{i + 1}</span>
-                <h3 className="mt-6 text-xl font-semibold tracking-tight">{w.title}</h3>
-                <p className="mt-3 leading-relaxed text-slate-ink/70">{w.body}</p>
-              </Reveal>
-            ))}
+      <section className="bg-surface-2">
+        <div className="mx-auto grid max-w-7xl gap-12 px-6 py-16 md:py-20 lg:grid-cols-[2fr_1fr] lg:px-10">
+          <div>
+            <h2 id="why-now" className="scroll-mt-24 font-display text-title font-light">Why now</h2>
+            <div className="mt-8 space-y-8">
+              {sector.whyNow.map((w) => (
+                <div key={w.title} className="prose-measure border-t border-navy/15 pt-5">
+                  <h3 className="text-lg font-semibold">{w.title}</h3>
+                  <p className="mt-2 text-muted">{w.body}</p>
+                </div>
+              ))}
+            </div>
           </div>
-
-          <div className="mt-24 grid gap-12 lg:grid-cols-[1fr_2fr]">
-            <Reveal>
-              <Eyebrow>Focus areas</Eyebrow>
-              <p className="mt-6 max-w-sm text-slate-ink/65">The themes our team is actively exploring and backing.</p>
-            </Reveal>
-            <ul className="grid gap-3 sm:grid-cols-2">
-              {sector.focus.map((f, i) => (
-                <Reveal key={f} delay={(i % 2) * 0.06}>
-                  <li className="flex items-center gap-4 rounded-xl border border-slate-ink/10 bg-white/60 px-6 py-5 text-lg font-medium">
-                    <span className="h-2 w-2 rounded-full bg-accent" />
-                    {f}
-                  </li>
-                </Reveal>
+          <aside className="self-start rounded-2xl bg-white p-7">
+            <h2 className="meta">What we usually pass on</h2>
+            <ul className="mt-4 space-y-3">
+              {sector.notInterestedIn.map((f) => (
+                <li key={f} className="border-b border-line pb-3 last:border-0 last:pb-0">
+                  {f}
+                </li>
               ))}
             </ul>
-          </div>
-
-          {sector.companies.length > 0 && (
-            <div className="mt-24">
-              <Eyebrow>Portfolio</Eyebrow>
-              <div className="mt-10 grid gap-4 md:grid-cols-3">
-                {sector.companies.map((c) => (
-                  <div key={c.name} className="rounded-2xl border border-slate-ink/10 bg-white/60 p-8">
-                    <p className="text-xs uppercase tracking-[0.18em] text-accent">{c.stage}</p>
-                    <h3 className="mt-4 text-2xl font-semibold tracking-tight">{c.name}</h3>
-                    <p className="mt-2 text-slate-ink/65">{c.blurb}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
+          </aside>
         </div>
       </section>
 
-      {related.length > 0 && (
-        <section className="bg-paper-2 py-24">
-          <div className="mx-auto max-w-7xl px-6 lg:px-10">
-            <Eyebrow>Related insights</Eyebrow>
-            <div className="mt-10 grid gap-6 md:grid-cols-3">
-              {related.map((i) => (
-                <InsightCard key={i.slug} insight={i} />
-              ))}
-            </div>
-          </div>
+      {people.length > 0 && (
+        <section aria-labelledby="people" className="mx-auto max-w-7xl px-6 pt-20 lg:px-10">
+          <SectionHead id="people" title="Who leads this" />
+          <TeamGrid people={people} className="mt-10" />
         </section>
       )}
 
-      <nav aria-label="Other sectors" className="bg-paper">
-        <div className="mx-auto grid max-w-7xl grid-cols-2 border-t border-slate-ink/10 px-6 lg:px-10">
-          <Link href={`/sectors/${prev.slug}`} className="group border-r border-slate-ink/10 py-12 pr-6">
-            <span className="text-xs uppercase tracking-[0.18em] text-slate-ink/50">Previous</span>
-            <span className="mt-3 flex items-center gap-3 text-xl font-semibold tracking-tight md:text-3xl">
-              <Arrow className="rotate-180 transition-transform group-hover:-translate-x-1" /> {prev.name}
-            </span>
-          </Link>
-          <Link href={`/sectors/${next.slug}`} className="group py-12 pl-6 text-right">
-            <span className="text-xs uppercase tracking-[0.18em] text-slate-ink/50">Next</span>
-            <span className="mt-3 flex items-center justify-end gap-3 text-xl font-semibold tracking-tight md:text-3xl">
-              {next.name} <Arrow className="transition-transform group-hover:translate-x-1" />
-            </span>
+      {companies.length > 0 && (
+        <section aria-labelledby="companies" className="mx-auto max-w-7xl px-6 pt-20 lg:px-10">
+          <SectionHead id="companies" title="Companies we've backed here" />
+          <PortfolioGrid companies={companies.slice(0, 8)} className="mt-10" />
+          <MoreLink href={`/portfolio?sector=${sector.slug}`} className="mt-8">
+            All {sector.name} companies
+          </MoreLink>
+        </section>
+      )}
+
+      {related.length > 0 && (
+        <section aria-labelledby="writing" className="mx-auto max-w-7xl px-6 pt-20 lg:px-10">
+          <SectionHead id="writing" title="Our writing on this" />
+          <ul className="mt-10 grid gap-x-6 gap-y-12 md:grid-cols-3">
+            {related.map((i) => (
+              <li key={i.slug}>
+                <InsightCard insight={i} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <footer className="mx-auto mt-20 max-w-7xl px-6 lg:px-10">
+        <div className="grid gap-6 rounded-3xl bg-navy p-10 text-white md:grid-cols-[1fr_auto] md:items-center md:p-12">
+          <div>
+            <p className="font-display text-3xl font-light">Building in {sector.name}?</p>
+            <Button href="/contact" variant="inverse" className="mt-6">
+              Pitch us
+            </Button>
+          </div>
+          <Link href={`/sectors/${next.slug}`} className="group md:text-right">
+            <span className="meta block !text-white/60">Next sector</span>
+            <span className="mt-1 block font-display text-2xl font-light group-hover:underline">{next.name} →</span>
           </Link>
         </div>
-      </nav>
-
-      <CTA />
-    </>
+      </footer>
+    </article>
   );
 }

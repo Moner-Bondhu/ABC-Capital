@@ -1,52 +1,80 @@
 "use client";
 
-import { AnimatePresence, motion } from "framer-motion";
-import { useState } from "react";
-import { insights } from "@/data/insights";
-import { cn } from "@/lib/cn";
+import Link from "next/link";
+import { usePathname, useSearchParams } from "next/navigation";
+import { insightTypes, type Insight } from "@/data/insights";
+import { Chip } from "../ui/Chip";
 import { InsightCard, sectorLabel } from "./InsightCard";
 
-const sorted = [...insights].sort((a, b) => b.date.localeCompare(a.date));
-const filters = ["all", ...Array.from(new Set(sorted.map((i) => i.sector)))];
+function hrefWith(pathname: string, params: URLSearchParams, key: string, value: string | null) {
+  const next = new URLSearchParams(params);
+  if (value) next.set(key, value);
+  else next.delete(key);
+  const q = next.toString();
+  return q ? `${pathname}?${q}` : pathname;
+}
 
-export function InsightsExplorer() {
-  const [active, setActive] = useState("all");
-  const shown = active === "all" ? sorted : sorted.filter((i) => i.sector === active);
+/** Insights hub: type tabs and topic chips, both kept in the URL (?type=…&sector=…). */
+export function InsightsExplorer({ insights }: { insights: Insight[] }) {
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const type = params.get("type");
+  const sector = params.get("sector");
+
+  const types = insightTypes.filter((t) => insights.some((i) => i.type === t.id));
+  const topics = Array.from(new Set(insights.map((i) => i.sector)));
+  const shown = insights.filter((i) => (!type || i.type === type) && (!sector || i.sector === sector));
+  const [featured, ...rest] = shown;
+  const filtered = Boolean(type || sector);
 
   return (
     <>
-      <div role="group" aria-label="Filter by sector" className="flex flex-wrap gap-2">
-        {filters.map((f) => (
-          <button
-            key={f}
-            type="button"
-            aria-pressed={active === f}
-            onClick={() => setActive(f)}
-            className={cn(
-              "rounded-full border px-4 py-2 text-sm transition",
-              active === f ? "border-ink bg-ink text-white" : "border-slate-ink/15 text-slate-ink/70 hover:border-slate-ink/50 hover:text-slate-ink",
-            )}
-          >
-            {f === "all" ? "All" : sectorLabel(f)}
-          </button>
-        ))}
+      <div className="flex flex-col gap-4 border-b border-line pb-6 lg:flex-row lg:items-center lg:justify-between">
+        <nav aria-label="Insight types" className="flex flex-wrap gap-x-6 gap-y-2">
+          {[{ id: null, label: "All" }, ...types].map((t) => {
+            const active = type === t.id || (!type && t.id === null);
+            return (
+              <Link
+                key={t.label}
+                href={hrefWith(pathname, params, "type", t.id)}
+                scroll={false}
+                aria-current={active ? "page" : undefined}
+                className={active ? "font-display text-2xl text-navy" : "font-display text-2xl text-steel hover:text-navy"}
+              >
+                {t.label}
+              </Link>
+            );
+          })}
+        </nav>
+        {topics.length > 1 && (
+          <div role="group" aria-label="Filter by topic" className="flex flex-wrap gap-2">
+            <Chip href={hrefWith(pathname, params, "sector", null)} active={!sector} scroll={false}>
+              All topics
+            </Chip>
+            {topics.map((s) => (
+              <Chip key={s} href={hrefWith(pathname, params, "sector", s)} active={sector === s} scroll={false}>
+                {sectorLabel(s)}
+              </Chip>
+            ))}
+          </div>
+        )}
       </div>
-      <motion.div layout className="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-        <AnimatePresence mode="popLayout">
-          {shown.map((i) => (
-            <motion.div
-              key={i.slug}
-              layout
-              initial={{ opacity: 0, scale: 0.97 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.97 }}
-              transition={{ duration: 0.3 }}
-            >
-              <InsightCard insight={i} />
-            </motion.div>
-          ))}
-        </AnimatePresence>
-      </motion.div>
+
+      {shown.length === 0 && <p className="mt-10 text-muted">Nothing here yet.</p>}
+
+      {featured && !filtered && (
+        <div className="mt-10">
+          <InsightCard insight={featured} large />
+        </div>
+      )}
+
+      <ul className="mt-14 grid gap-x-6 gap-y-14 md:grid-cols-2 lg:grid-cols-3">
+        {(filtered ? shown : rest).map((i) => (
+          <li key={i.slug}>
+            <InsightCard insight={i} />
+          </li>
+        ))}
+      </ul>
     </>
   );
 }

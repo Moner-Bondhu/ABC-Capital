@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CTA } from "@/components/home/CTA";
-import { InsightCard, sectorLabel } from "@/components/insights/InsightCard";
-import { Arrow } from "@/components/ui/Button";
-import { Eyebrow } from "@/components/ui/SectionHeading";
-import { formatDate, getInsight, insights } from "@/data/insights";
+import { InsightCard, bylineText, sectorLabel, typeLabel } from "@/components/insights/InsightCard";
+import { SectionHead } from "@/components/ui/SectionHeading";
+import { bylineFor, formatDate, getInsight, insights, readMinutes } from "@/data/insights";
 
 export function generateStaticParams() {
-  return insights.map((i) => ({ slug: i.slug }));
+  // Next needs at least one param; "none" has no post behind it, so it 404s.
+  return insights.length ? insights.map((i) => ({ slug: i.slug })) : [{ slug: "none" }];
 }
 
 export async function generateMetadata({ params }: PageProps<"/insights/[slug]">): Promise<Metadata> {
@@ -23,57 +23,78 @@ export default async function InsightPage({ params }: PageProps<"/insights/[slug
   const insight = getInsight(slug);
   if (!insight) notFound();
 
+  const author = bylineFor(insight);
   const more = insights.filter((i) => i.slug !== insight.slug).slice(0, 3);
 
   return (
     <>
-      <header className="relative overflow-hidden bg-ink pt-40 pb-20 text-white md:pt-48">
-        <div aria-hidden className="bg-grid pointer-events-none absolute inset-0" />
-        <div aria-hidden className="pointer-events-none absolute -top-40 left-1/2 h-[30rem] w-[50rem] -translate-x-1/2 rounded-full bg-accent/20 blur-[140px]" />
-        <div className="relative mx-auto max-w-4xl px-6">
-          <Link href="/insights" className="inline-flex items-center gap-2 text-sm text-white/60 transition hover:text-white">
-            <Arrow className="rotate-180" /> All insights
-          </Link>
-          <div className="mt-10">
-            <Eyebrow dark>{sectorLabel(insight.sector)}</Eyebrow>
-          </div>
-          <h1 className="mt-6 text-[clamp(2.25rem,5vw,4.5rem)] leading-[1.02] font-semibold tracking-[-0.035em]">{insight.title}</h1>
-          <p className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm text-mist">
-            <span>{insight.author}</span>
-            <time dateTime={insight.date}>{formatDate(insight.date)}</time>
-            <span>{insight.readMinutes} min read</span>
+      <article>
+        <header className="mx-auto max-w-4xl px-6 pt-14 md:pt-20">
+          <p className="meta">
+            <Link href="/insights" className="hover:text-navy">
+              Insights
+            </Link>{" "}
+            /{" "}
+            <Link href={`/insights?type=${insight.type}`} className="hover:text-navy">
+              {typeLabel(insight)}
+            </Link>{" "}
+            / {sectorLabel(insight.sector)}
+            {insight.draft && <span className="ml-3 rounded-full bg-signal px-2 py-0.5 !text-white">Draft, not published</span>}
           </p>
-        </div>
-      </header>
+          <h1 className="mt-6 font-display text-display font-light">{insight.title}</h1>
+          <p className="mt-6 text-xl text-muted">{insight.excerpt}</p>
 
-      <article className="bg-paper py-20 md:py-28">
-        <div className="mx-auto max-w-3xl px-6">
-          <p className="font-serif text-3xl leading-snug italic text-slate-ink md:text-4xl">{insight.excerpt}</p>
-          <div className="mt-12 space-y-7 text-lg leading-[1.8] text-slate-ink/80">
-            {insight.body.map((para, i) => (
-              <p
-                key={i}
-                className={i === 0 ? "first-letter:float-left first-letter:mr-3 first-letter:font-serif first-letter:text-7xl first-letter:leading-[0.8] first-letter:text-accent" : undefined}
-              >
-                {para}
+          <div className="mt-8 flex items-center gap-4 border-y border-line py-4">
+            {author?.photo && (
+              <Image src={author.photo} alt="" width={48} height={48} className="h-12 w-12 rounded-full object-cover" />
+            )}
+            <div>
+              <p className="text-sm font-medium">
+                {author ? (
+                  <Link href={`/team#${author.slug}`} className="hover:underline">
+                    {author.name}
+                  </Link>
+                ) : (
+                  bylineText(insight)
+                )}
+                {author && <span className="font-normal text-muted">, {author.role}</span>}
               </p>
+              <p className="meta mt-0.5">
+                <time dateTime={insight.date}>{formatDate(insight.date)}</time> · {readMinutes(insight)} min read
+              </p>
+            </div>
+          </div>
+        </header>
+
+        {insight.cover && (
+          <div className="mx-auto mt-10 max-w-6xl px-6">
+            <div className="relative aspect-[2/1] overflow-hidden rounded-3xl bg-surface-2">
+              <Image src={insight.cover} alt="" fill sizes="(min-width: 1152px) 1152px, 100vw" className="object-cover" priority />
+            </div>
+          </div>
+        )}
+
+        <div className="mx-auto mt-10 max-w-4xl px-6">
+          <div className="prose-measure space-y-6 text-lg leading-[1.8]">
+            {insight.body.map((para, i) => (
+              <p key={i}>{para}</p>
             ))}
           </div>
         </div>
       </article>
 
-      <section className="bg-paper-2 py-24">
-        <div className="mx-auto max-w-7xl px-6 lg:px-10">
-          <Eyebrow>Keep reading</Eyebrow>
-          <div className="mt-10 grid gap-6 md:grid-cols-3">
+      {more.length > 0 && (
+        <section aria-labelledby="more" className="mx-auto mt-24 max-w-7xl border-t border-line px-6 pt-16 lg:px-10">
+          <SectionHead id="more" title="Keep reading" />
+          <ul className="mt-10 grid gap-x-6 gap-y-12 md:grid-cols-3">
             {more.map((i) => (
-              <InsightCard key={i.slug} insight={i} />
+              <li key={i.slug}>
+                <InsightCard insight={i} />
+              </li>
             ))}
-          </div>
-        </div>
-      </section>
-
-      <CTA />
+          </ul>
+        </section>
+      )}
     </>
   );
 }

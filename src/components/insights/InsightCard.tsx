@@ -1,30 +1,62 @@
+import Image from "next/image";
 import Link from "next/link";
-import { formatDate, type Insight } from "@/data/insights";
+import { bylineFor, formatDate, insightTypes, type Insight } from "@/data/insights";
 import { getSector } from "@/data/sectors";
-import { Arrow } from "../ui/Button";
+import { cn } from "@/lib/cn";
 
 export function sectorLabel(slug: string) {
-  return slug === "firm" ? "Firm" : (getSector(slug)?.name ?? slug);
+  return slug === "firm" ? "The firm" : (getSector(slug)?.name ?? slug);
 }
 
-export function InsightCard({ insight }: { insight: Insight }) {
+export function typeLabel(i: Insight) {
+  return insightTypes.find((t) => t.id === i.type)?.singular ?? i.type;
+}
+
+export function bylineText(i: Insight) {
+  return bylineFor(i)?.name ?? "ABC Capital";
+}
+
+/** Cover: the image if there is one, otherwise a navy typographic cover. */
+function Cover({ insight, large }: { insight: Insight; large?: boolean }) {
   return (
-    <Link
-      href={`/insights/${insight.slug}`}
-      className="group flex h-full flex-col rounded-2xl border border-slate-ink/10 bg-white/60 p-8 transition duration-300 hover:-translate-y-1 hover:border-accent/50 hover:bg-white hover:shadow-[0_24px_60px_-30px_rgb(37_99_235/0.45)]"
-    >
-      <div className="flex items-center justify-between text-xs uppercase tracking-[0.18em] text-slate-ink/50">
-        <span className="text-accent">{sectorLabel(insight.sector)}</span>
-        <time dateTime={insight.date}>{formatDate(insight.date)}</time>
+    <div className={cn("relative overflow-hidden rounded-2xl bg-navy-2", large ? "aspect-[16/9]" : "aspect-[16/10]")}>
+      {insight.cover ? (
+        <Image
+          src={insight.cover}
+          alt=""
+          fill
+          sizes={large ? "(min-width: 1024px) 60vw, 100vw" : "(min-width: 1024px) 33vw, 100vw"}
+          className="object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+        />
+      ) : (
+        <div className="absolute inset-0 flex flex-col justify-between p-6 text-white transition-transform duration-500 ease-out group-hover:scale-105">
+          <span className="meta !text-white/60">{sectorLabel(insight.sector)}</span>
+          <span aria-hidden className={cn("font-display font-light italic leading-none text-white/90", large ? "text-7xl md:text-8xl" : "text-5xl")}>
+            {typeLabel(insight)}
+          </span>
+        </div>
+      )}
+      {insight.draft && (
+        <span className="absolute top-3 right-3 rounded-full bg-white px-2.5 py-0.5 text-xs font-medium text-navy">Draft</span>
+      )}
+    </div>
+  );
+}
+
+export function InsightCard({ insight, large }: { insight: Insight; large?: boolean }) {
+  return (
+    <Link href={`/insights/${insight.slug}`} className={cn("group block", large && "lg:grid lg:grid-cols-[1.5fr_1fr] lg:items-end lg:gap-10")}>
+      <Cover insight={insight} large={large} />
+      <div className={large ? "mt-5 lg:mt-0" : "mt-5"}>
+        <p className="meta">
+          {typeLabel(insight)} · <time dateTime={insight.date}>{formatDate(insight.date)}</time>
+        </p>
+        <h3 className={cn("mt-2 font-display font-light group-hover:underline group-hover:decoration-1 group-hover:underline-offset-4", large ? "text-4xl" : "text-2xl")}>
+          {insight.title}
+        </h3>
+        <p className="mt-2 text-muted">{insight.excerpt}</p>
+        <p className="mt-3 text-sm">By {bylineText(insight)}</p>
       </div>
-      <h3 className="mt-8 text-2xl font-semibold leading-tight tracking-tight">{insight.title}</h3>
-      <p className="mt-4 leading-relaxed text-slate-ink/65">{insight.excerpt}</p>
-      <span className="mt-auto flex items-center justify-between pt-10 text-sm text-slate-ink/60">
-        {insight.readMinutes} min read
-        <span className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-ink/15 transition group-hover:border-accent group-hover:bg-accent group-hover:text-white">
-          <Arrow />
-        </span>
-      </span>
     </Link>
   );
 }

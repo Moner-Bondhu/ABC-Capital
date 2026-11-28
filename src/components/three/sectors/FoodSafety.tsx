@@ -1,73 +1,63 @@
 "use client";
 
-import { useFrame } from "@react-three/fiber";
-import { useMemo, useRef } from "react";
-import { Color, Group, InstancedMesh, Mesh, Object3D } from "three";
-import { useReducedMotion } from "@/lib/useReducedMotion";
-import type { SceneProps } from "./types";
+import { useMemo } from "react";
+import { Vector3 } from "three";
+import { seededRandom } from "@/lib/random";
+import { Dots, Segments, Spin, polyline, v } from "../stipple";
+import { SIGNAL } from "../palette";
 
 const COLS = 13;
 const ROWS = 11;
 const SIZE = 0.24;
 
-/** A hexagonal lattice that rises as a scanning plane passes over it. */
-export default function FoodSafety({ tint }: SceneProps) {
-  const mesh = useRef<InstancedMesh>(null);
-  const scanner = useRef<Mesh>(null);
-  const group = useRef<Group>(null);
-  const reduced = useReducedMotion();
-
-  const cells = useMemo(() => {
-    const out: { x: number; z: number }[] = [];
+/**
+ * A plant floor as a hexagonal dot lattice, with a few stacked lots,
+ * and one blue line tracing a single lot from cell to cell (traceability).
+ */
+export default function FoodSafety() {
+  const { floor, stacks, trace, stops } = useMemo(() => {
     const w = SIZE * Math.sqrt(3);
+    const cells: Vector3[] = [];
     for (let r = 0; r < ROWS; r++) {
       for (let c = 0; c < COLS; c++) {
-        out.push({
-          x: (c - COLS / 2) * w + (r % 2 ? w / 2 : 0),
-          z: (r - ROWS / 2) * SIZE * 1.5,
-        });
+        cells.push(v((c - COLS / 2) * w + (r % 2 ? w / 2 : 0), 0, (r - ROWS / 2) * SIZE * 1.5));
       }
     }
-    return out;
+    // Hexagon corners around every cell center.
+    const floor: Vector3[] = [];
+    cells.forEach((c) => {
+      for (let k = 0; k < 6; k++) {
+        const a = (Math.PI / 3) * k + Math.PI / 6;
+        floor.push(v(c.x + Math.cos(a) * SIZE * 0.9, 0, c.z + Math.sin(a) * SIZE * 0.9));
+      }
+    });
+    const rand = seededRandom(9);
+    const stacks: Vector3[] = [];
+    for (let i = 0; i < 10; i++) {
+      const c = cells[Math.floor(rand() * cells.length)];
+      if (Math.abs(c.x) > 1.3 || Math.abs(c.z) > 1.1) continue;
+      const h = 0.3 + rand() * 0.6;
+      for (let y = 0.08; y <= h; y += 0.08) {
+        for (let k = 0; k < 6; k++) {
+          const a = (Math.PI / 3) * k + Math.PI / 6;
+          stacks.push(v(c.x + Math.cos(a) * SIZE * 0.6, y, c.z + Math.sin(a) * SIZE * 0.6));
+        }
+      }
+    }
+    // One lot's path through neighboring cells, from intake to dispatch.
+    const steps: [number, number][] = [
+      [1, 1], [2, 2], [2, 3], [3, 4], [4, 4], [5, 5], [5, 6], [6, 7], [7, 7], [8, 8], [8, 9], [9, 10],
+    ];
+    const route = steps.map(([r, c]) => cells[r * COLS + c].clone().setY(0.02));
+    return { floor, stacks, trace: polyline(route), stops: route };
   }, []);
 
-  const o = useMemo(() => new Object3D(), []);
-  const base = useMemo(() => new Color("#0F1A33"), []);
-  const hot = useMemo(() => new Color(tint), [tint]);
-  const tmp = useMemo(() => new Color(), []);
-
-  useFrame(({ clock }, d) => {
-    const m = mesh.current;
-    if (!m) return;
-    const t = reduced ? 1.5 : clock.elapsedTime;
-    const scanX = Math.sin(t * 0.6) * 1.8;
-    if (scanner.current) scanner.current.position.x = scanX;
-    cells.forEach((c, i) => {
-      const near = Math.max(0, 1 - Math.abs(c.x - scanX) / 0.6);
-      const wave = Math.sin(c.x * 1.5 + c.z * 1.2 + t * 1.2) * 0.5 + 0.5;
-      const h = 0.08 + wave * 0.18 + near * 0.5;
-      o.position.set(c.x, h / 2, c.z);
-      o.scale.set(1, h, 1);
-      o.updateMatrix();
-      m.setMatrixAt(i, o.matrix);
-      tmp.copy(base).lerp(hot, 0.25 + near * 0.75);
-      m.setColorAt(i, tmp);
-    });
-    m.instanceMatrix.needsUpdate = true;
-    if (m.instanceColor) m.instanceColor.needsUpdate = true;
-    if (group.current && !reduced) group.current.rotation.y += d * 0.05;
-  });
-
   return (
-    <group ref={group} rotation={[0.62, 0.4, 0]} position={[0, -0.4, 0]}>
-      <instancedMesh ref={mesh} args={[undefined, undefined, cells.length]}>
-        <cylinderGeometry args={[SIZE * 0.92, SIZE * 0.92, 1, 6]} />
-        <meshStandardMaterial roughness={0.35} metalness={0.4} />
-      </instancedMesh>
-      <mesh ref={scanner} position={[0, 0.5, 0]} rotation={[0, Math.PI / 2, 0]}>
-        <planeGeometry args={[3.6, 1.2]} />
-        <meshBasicMaterial color={tint} transparent opacity={0.12} toneMapped={false} depthWrite={false} />
-      </mesh>
-    </group>
+    <Spin tilt={[0.62, 0.4, 0]} speed={0.05}>
+      <Dots points={floor} size={0.028} opacity={0.4} />
+      <Dots points={stacks} size={0.03} opacity={0.6} />
+      <Segments pairs={trace} />
+      <Dots points={stops} size={0.07} color={SIGNAL} opacity={0.95} />
+    </Spin>
   );
 }
