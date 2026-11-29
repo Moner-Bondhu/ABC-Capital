@@ -10,8 +10,7 @@ import { sectors } from "@/data/sectors";
 import { fund, site } from "@/data/site";
 import { getInsights, getPlatform, getPortfolio } from "@/lib/content";
 import { fundFacts } from "@/lib/fund";
-
-const isDev = process.env.NODE_ENV !== "production";
+import { showDrafts as isDev } from "@/lib/env";
 
 export default function Home() {
   const portfolio = getPortfolio();

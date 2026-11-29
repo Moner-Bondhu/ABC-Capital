@@ -7,13 +7,9 @@ import { getNav } from "@/lib/nav";
 import { NewsletterForm } from "../newsletter/NewsletterForm";
 import { Logo } from "../ui/Logo";
 
-async function currentYear() {
-  "use cache";
-  return new Date().getFullYear();
-}
-
-export async function Footer() {
-  const year = await currentYear();
+export function Footer() {
+  // Static export: the year is fixed when the site is built.
+  const year = new Date().getFullYear();
   const socials = site.socials.filter((s) => s.href);
   const newsletter = Boolean(process.env.NEWSLETTER_WEBHOOK_URL);
   const insightCols = getInsights().length ? insightTypes.filter((t) => getInsights().some((i) => i.type === t.id)) : [];

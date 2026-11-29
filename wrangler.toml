@@ -1,0 +1,15 @@
+# Static site served by Cloudflare Workers static assets (the successor to
+# Cloudflare Pages). `npm run deploy` builds the demo into out/ and uploads it.
+name = "abccapital"
+compatibility_date = "2026-11-29"
+workers_dev = true
+
+routes = [
+  { pattern = "abccapital.monerbondhu.com", custom_domain = true }
+]
+
+[assets]
+directory = "./out"
+# /about serves about.html; unknown paths get 404.html with a 404 status.
+html_handling = "auto-trailing-slash"
+not_found_handling = "404-page"

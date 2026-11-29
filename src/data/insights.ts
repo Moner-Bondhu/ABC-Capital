@@ -1,10 +1,11 @@
 import { getPerson } from "./team";
+import { showDrafts as isDev } from "@/lib/env";
 
 // Articles.
 // - `author` is a team slug from team.ts. A post with an unknown author is
 //   hidden, unless `firm: true` (signed "ABC Capital").
 // - `draft: true` posts show only in `next dev`, with a Draft label. They are
-//   never built into production.
+//   never built into production (demo builds excepted, see lib/env.ts).
 //
 // DRAFT: the three posts below are starting points for partners to rewrite
 // in their own voice and sign. Do not publish them unsigned.
@@ -82,8 +83,6 @@ const all: Insight[] = [
     ],
   },
 ];
-
-const isDev = process.env.NODE_ENV !== "production";
 
 function isVisible(i: Insight) {
   if (i.draft && !isDev) return false;

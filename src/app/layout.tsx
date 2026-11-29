@@ -4,6 +4,7 @@ import { IBM_Plex_Mono, Poppins } from "next/font/google";
 import { Footer } from "@/components/layout/Footer";
 import { Nav } from "@/components/layout/Nav";
 import { site } from "@/data/site";
+import { isDemo, siteUrl } from "@/lib/env";
 import { getNav } from "@/lib/nav";
 import "./globals.css";
 
@@ -17,11 +18,13 @@ const poppins = Poppins({
 const mono = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-plex-mono", display: "swap" });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(site.url),
+  metadataBase: new URL(siteUrl ?? site.url),
   title: { default: site.name, template: `%s | ${site.name}` },
   description: site.description,
   openGraph: { title: site.name, description: site.description, siteName: site.name, type: "website" },
   twitter: { card: "summary_large_image", title: site.name, description: site.description },
+  // Demo builds stay out of search results.
+  ...(isDemo && { robots: { index: false, follow: false } }),
 };
 
 export const viewport: Viewport = { themeColor: "#FFFFFF" };

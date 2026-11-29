@@ -6,13 +6,12 @@ import { about } from "@/data/about";
 import { site } from "@/data/site";
 import { getTeam } from "@/lib/content";
 import { fundFacts } from "@/lib/fund";
+import { showDrafts as isDev } from "@/lib/env";
 
 export const metadata: Metadata = {
   title: "About",
   description: site.description,
 };
-
-const isDev = process.env.NODE_ENV !== "production";
 
 export default function AboutPage() {
   const showStory = isDev || !about.draft;
